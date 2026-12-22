@@ -83,6 +83,18 @@ console.log("Execution Digest:", result.payloadDigest);
 
 ---
 
+## 🛡️ Input Validation & Boundaries
+
+All public entry points validate their inputs defensively before touching state or issuing RPC calls, so malformed data fails fast with a descriptive error instead of producing partial writes:
+
+* **Configuration**: `agentId` must be a non-empty string, `accountAddress` must be a well-formed `0x`-prefixed address, `rpcEndpoint` must be a valid URL, and `timeoutMs` must be a positive finite integer.
+* **Operations**: `processOperation` rejects unknown `action` values and requires `parameters` to be a plain object; oversized or non-serializable payloads are refused before a digest is computed.
+* **x402 Receipts**: payment headers are trimmed and length-checked, and empty or malformed `X-Payment-Receipt` values are rejected with an explicit 402 challenge rather than a silent failure.
+
+These checks are additive guardrails — no public API signatures are changed, and existing callers keep working unchanged.
+
+---
+
 ## 🧪 Testing
 
 Run the included unit test suite:
