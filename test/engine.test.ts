@@ -3,6 +3,19 @@ import { AgentPromptMarketplace } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end test suite for kite-agent-prompt-marketplace.
+ *
+ * Exercises the core marketplace engine and the x402 payment handler across
+ * three scenarios:
+ *
+ * 1. Operation processing: a plain operation is accepted and starts in the
+ *    `PENDING` state with a generated `op_`-prefixed identifier.
+ * 2. x402 receipt generation & verification: a payment requirement produces a
+ *    receipt attributed to the configured payer, which the handler verifies.
+ * 3. Verified operation processing: an operation submitted with a valid receipt
+ *    transitions to `VERIFIED`, and the engine stats reflect the mixed state.
+ */
 function runTests() {
   console.log("Running test suite for kite-agent-prompt-marketplace...");
 
@@ -18,11 +31,14 @@ function runTests() {
   engine.initialize();
 
   // Test 1: Operation processing
+  // Unpaid operations should be recorded as PENDING with a generated op_ id.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
   // Test 2: x402 receipt generation & verification
+  // Build a payment requirement and confirm the handler emits a receipt
+  // attributed to the configured payer that passes verification.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -40,9 +56,11 @@ function runTests() {
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
+  // Submitting an operation with a valid receipt should mark it VERIFIED.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
+  // Stats should count both operations, with exactly one verified.
   const stats = engine.getStats();
   assert.strictEqual(stats.totalRecords, 2);
   assert.strictEqual(stats.verifiedCount, 1);
