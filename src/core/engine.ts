@@ -25,6 +25,12 @@ export class AgentPromptMarketplace {
     const payloadStr = JSON.stringify(payload);
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
 
+    // Edge-case guard: payload digest must be deterministic for identical payloads.
+    const recheckDigest = crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+    if (recheckDigest !== digest) {
+      throw new Error("Non-deterministic payload digest detected");
+    }
+
     const record: ExecutionRecord = {
       id,
       status: receipt ? "VERIFIED" : "PENDING",
