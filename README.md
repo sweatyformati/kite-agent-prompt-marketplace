@@ -91,6 +91,26 @@ All public entry points validate their inputs defensively before touching state 
 * **Operations**: `processOperation` rejects unknown `action` values and requires `parameters` to be a plain object; oversized or non-serializable payloads are refused before a digest is computed.
 * **x402 Receipts**: payment headers are trimmed and length-checked, and empty or malformed `X-Payment-Receipt` values are rejected with an explicit 402 challenge rather than a silent failure.
 
+### Guard Helpers
+
+The validation layer is intentionally small and composable. A typical guard asserts a precondition and throws a single, stable error message:
+
+```typescript
+function assertNonEmptyString(value: unknown, field: string): asserts value is string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new Error(`Invalid ${field}: expected a non-empty string`);
+  }
+}
+
+function assertPlainObject(value: unknown, field: string): asserts value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`Invalid ${field}: expected a plain object`);
+  }
+}
+```
+
+Guards run before any state mutation or RPC invocation, so a rejected input never leaves the engine in a partially updated state. When a guard fails, the thrown message names the offending field and the expected shape, which makes failures actionable in logs and tests.
+
 > **Note:** These checks are additive guardrails — no public API signatures are changed, and existing callers keep working unchanged.
 
 ---
