@@ -64,6 +64,13 @@ function runTests() {
   const expiredReceipt = handler.generateReceipt(expiredRequirement);
   assert.strictEqual(handler.verifyReceipt(expiredReceipt, expiredRequirement), false);
 
+  // Edge case: a receipt must not verify if the requirement amount was tampered with.
+  const tamperedRequirement: X402PaymentRequirement = {
+    ...requirement,
+    amount: requirement.amount + 1n,
+  };
+  assert.strictEqual(handler.verifyReceipt(receipt, tamperedRequirement), false);
+
   // Test 3: Verified operation processing
   // Submitting an operation with a valid receipt should mark it VERIFIED.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
