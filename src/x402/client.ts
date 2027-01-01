@@ -11,6 +11,15 @@ export class X402PaymentHandler {
   }
 
   /**
+   * Type guard for a payment requirement with all required fields populated
+   */
+  private isCompleteRequirement(
+    req: Partial<X402PaymentRequirement> | null | undefined
+  ): req is X402PaymentRequirement {
+    return Boolean(req && req.payee && req.nonce && req.amount !== undefined);
+  }
+
+  /**
    * Parse WWW-Authenticate header from HTTP 402 Payment Required response
    */
   public parseChallenge(headerValue: string): X402PaymentRequirement {
@@ -48,18 +57,18 @@ export class X402PaymentHandler {
       }
     }
 
-    if (!result.payee || !result.nonce || result.amount === undefined) {
+    if (!this.isCompleteRequirement(result)) {
       throw new Error("Invalid x402 challenge: missing required payee, amount, or nonce");
     }
 
-    return result as X402PaymentRequirement;
+    return result;
   }
 
   /**
    * Generates a signed cryptographic receipt satisfying the x402 challenge
    */
   public generateReceipt(req: X402PaymentRequirement): X402Receipt {
-    if (!req || !req.payee || !req.nonce || req.amount === undefined) {
+    if (!this.isCompleteRequirement(req)) {
       throw new Error("Cannot generate receipt: incomplete payment requirement");
     }
 
